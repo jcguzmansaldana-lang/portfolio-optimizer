@@ -48,7 +48,9 @@ Si ningún portafolio cumple, la API responde `422` e informa el mínimo alcanza
 
 ## Lo que encontré en los datos
 
-**Los retornos parecen ser de precio, sin dividendos.** BIL, un ETF de T-Bills, promedia 0% anual y cae cerca de 0,4% una vez al mes, coincidiendo con el pago de dividendos. Sin esas caídas rinde 4,7% anual. Esto perjudica a los activos de renta fija (BIL y CEMB) frente a las acciones. No corregí los datos; en producción usaría retornos totales.
+**Los retornos no incluyen dividendos.** Lo noté por BIL: un ETF de T-Bills no puede rendir 0% anual con las tasas de 2023 a 2025. Cae cerca de 0,4% en 24 días que siguen su calendario ex-dividendo; sin esas caídas rinde 4,8% anual.
+
+Importa para la decisión: si corrijo solo BIL, FTEC sube de 9% a 15% y XLY baja de 12% a 5%. No modifiqué los datos porque la API debe respetar el archivo que recibe. En producción usaría retornos totales para todos los activos.
 
 ## ¿Funciona fuera de muestra?
 
@@ -61,6 +63,21 @@ Optimizando con 252 días, manteniendo 21 y repitiendo (`python -m scripts.backt
 | CVaR con castigo (k=1) | 13,2% | 16,2% | 2,44% | 11,1% |
 
 El castigo bajó el riesgo, pero también el retorno: por unidad de volatilidad, `k=0` salió mejor en este período. Son solo 249 días, sin costos de transacción, y la diferencia está dentro del ruido. Fijé `k=1` antes de ver este resultado y no lo ajusté después, para no sobreajustar al backtest.
+
+## ¿Qué tan confiables son los pesos?
+
+La historia es una sola trayectoria de las muchas que pudieron ocurrir. La remuestreé 400 veces en bloques de 21 días y optimicé cada versión (`python -m scripts.robustness`, unos 10 segundos):
+
+| | Sin castigo (k=0) | Con castigo (k=1) |
+|---|---|---|
+| Parte de la cartera que cambia, en promedio | 21% | 23% |
+| Veces que supera el tope de CVaR en la historia original | 64% | 46% |
+
+- El castigo ayuda a respetar el riesgo, pero no hace más estables los pesos.
+- Con k=1, VUG e IAUM aparecen en al menos 95% de los casos; FTEC y XLY, en menos de 60%. Sus pesos exactos dicen poco.
+- El remuestreo mezcla los mismos dos años: no agrega crisis que no ocurrieron.
+
+Es el problema que Fintual aborda con escenarios sintéticos condicionados al entorno económico ([Peña et al., 2024](https://arxiv.org/abs/2302.02269)), y sería mi siguiente paso con una historia más larga.
 
 ## Limitaciones
 
