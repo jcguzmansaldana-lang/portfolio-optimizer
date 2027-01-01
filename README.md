@@ -24,7 +24,13 @@ curl -X POST https://portfolio-optimizer-86765777124.southamerica-west1.run.app/
 
 ## Qué método usé
 
-$$\max_w \; \mu^\top w - k\,\widehat{se}(w) \quad \text{s.a.} \quad CVaR_{95\%}(w) \le \text{límite},\; \sum w_i = 1,\; 0 \le w_i \le w_{max}$$
+```math
+\begin{aligned}
+\max_{w} \quad & \mu^\top w - k \, \widehat{\mathrm{se}}(w) \\
+\text{s.a.} \quad & \mathrm{CVaR}_{0.95}(w) \le \text{límite} \\
+& \sum_i w_i = 1, \quad 0 \le w_i \le w_{\max}
+\end{aligned}
+```
 
 **Riesgo: CVaR 95% histórico.** Es la pérdida promedio en el 5% de los peores días. Lo preferí a la volatilidad porque no castiga las subidas, y al VaR porque considera qué tan malas son las pérdidas más allá del umbral. Además se optimiza como problema convexo (Rockafellar y Uryasev, 2000), así que el óptimo encontrado es global.
 
